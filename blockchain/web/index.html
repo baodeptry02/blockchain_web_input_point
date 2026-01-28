@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Grade Blockchain</title>
+  <script src="./node_modules/ethers/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+  <h2>🎓 Student Grade Management (Blockchain)</h2>
+
+  <button onclick="connectWallet()">🔗 Connect MetaMask</button>
+  <p id="account"></p>
+
+  <hr />
+
+  <h3>📌 Record Grade (Admin)</h3>
+  <input id="studentId" placeholder="Student ID" />
+  <input id="subject" placeholder="Subject" />
+  <input id="score" placeholder="Score" type="number" />
+  <button onclick="recordGrade()">Submit</button>
+
+  <hr />
+
+  <h3>🔍 View Grade (Student)</h3>
+  <input id="viewStudentId" placeholder="Student ID" />
+  <input id="viewSubject" placeholder="Subject" />
+  <button onclick="getGrade()">View</button>
+
+  <pre id="result"></pre>
+
+  <script>
+    const contractAddress = "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512";
+    const abi = [
+      "function recordGrade(string,string,uint8)",
+      "function getGrade(string,string) view returns (tuple(string studentId,string subject,uint8 score,uint256 timestamp))"
+    ];
+  
+    // Kết nối trực tiếp Hardhat node, không qua MetaMask
+    const provider = new ethers.providers.JsonRpcProvider("http://127.0.0.1:8545");
+    let signer = provider.getSigner(0); // account đầu tiên của Hardhat
+    let contract = new ethers.Contract(contractAddress, abi, signer);
+  
+    async function connectWallet() {
+      const address = await signer.getAddress();
+      document.getElementById("account").innerText = "Connected (Hardhat): " + address;
+    }
+  
+    async function recordGrade() {
+      const studentId = document.getElementById("studentId").value;
+      const subject = document.getElementById("subject").value;
+      const score = document.getElementById("score").value;
+  
+      const tx = await contract.recordGrade(studentId, subject, score);
+      await tx.wait();
+      alert("Grade recorded on blockchain!");
+    }
+  
+    async function getGrade() {
+      const studentId = document.getElementById("viewStudentId").value;
+      const subject = document.getElementById("viewSubject").value;
+  
+      const grade = await contract.getGrade(studentId, subject);
+      document.getElementById("result").innerText =
+        "Student ID: " + grade.studentId + "\n" +
+        "Subject: " + grade.subject + "\n" +
+        "Score: " + grade.score + "\n" +
+        "Timestamp: " + new Date(grade.timestamp * 1000);
+    }
+  </script>
+
+</body>
+</html>
